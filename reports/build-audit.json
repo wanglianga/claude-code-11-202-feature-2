@@ -182,5 +182,145 @@
         "stepFree": "沿下方通道向东，由东侧无阶出口离开。"
       }
     }
+  },
+  "wayfinding": {
+    "floors": {
+      "1": {
+        "publicRooms": 64,
+        "exits": 4,
+        "includedEdges": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "rampEdges": [],
+        "rejectedEdges": [
+          {
+            "id": 11,
+            "from": 1,
+            "to": 10,
+            "reason": "edge-not-public"
+          }
+        ]
+      },
+      "2": {
+        "publicRooms": 63,
+        "exits": 4,
+        "includedEdges": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "rampEdges": [
+          1,
+          9,
+          10
+        ],
+        "rejectedEdges": [
+          {
+            "id": 11,
+            "from": 1,
+            "to": 10,
+            "reason": "edge-not-public"
+          },
+          {
+            "id": 12,
+            "from": 1,
+            "to": 8,
+            "reason": "edge-not-public"
+          }
+        ]
+      },
+      "3": {
+        "publicRooms": 64,
+        "exits": 4,
+        "includedEdges": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "rampEdges": [],
+        "rejectedEdges": [
+          {
+            "id": 11,
+            "from": 1,
+            "to": 10,
+            "reason": "edge-not-public"
+          }
+        ]
+      }
+    },
+    "sourceScenarios": [
+      [
+        2,
+        "2-1",
+        "step-free",
+        80,
+        true
+      ],
+      [
+        2,
+        "2-1",
+        "step-free",
+        90,
+        true
+      ],
+      [
+        2,
+        "2-1",
+        "step-free",
+        80,
+        false
+      ],
+      [
+        2,
+        "2-1",
+        "step-free",
+        100,
+        false
+      ],
+      [
+        1,
+        "1-1",
+        "walk",
+        null,
+        false
+      ],
+      [
+        3,
+        "3-71",
+        "step-free",
+        95,
+        false
+      ],
+      [
+        2,
+        "2-1",
+        "step-free",
+        80,
+        true
+      ]
+    ]
   }
 }

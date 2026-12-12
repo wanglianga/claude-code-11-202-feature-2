@@ -10,6 +10,15 @@
 - 观众可任选两层并排查阅（默认一楼，可并看二/三楼；支持 `?floor=2&side=3` 深链）；
 - 一层更正/换版不触发其他楼层大图重传：楼层资源按版本化稳定 URL 组织，会话内内存缓存 + 在途去重，换版只拉二楼新增件。
 
+**202-2 文字问路入口（本批次新增，可纯键盘与读屏完成）**
+
+- 公众看图页下半部为「文字问路」：起点只列**当前楼层获准公开的展位**，通道只采用本楼已批准的**有向公开通道**，从展位所属入口节点出发；
+- **普通模式**按当前开放通道计算；**无阶模式**只走全程无台阶且净宽达到所选宽度的通道，宽度可在 **70–110 厘米间按整数填写，净宽相等即可通行**；
+- 按附件长度求**总路程最短**路线，同长时先比出口编号（小者优先），再按通道编号序列字典序区分；按实际行走顺序逐行给出公开方向提示与出口；无满足条件的路线时读出「当前找不到合适路线，请联系前台」，**绝不改报台阶路线**；
+- 值班员可在验收环境公布二楼活动坡板「放好/收起」（`server.py`/Docker 的鉴权 API，或测试代理的 `/__ctrl/ramp`）；观众端每次提交询问与每 1.5 秒轮询读取当前状态，路线、结果标题与读屏可访问状态全部基于**已收到的当前选择与通行状态**；
+- 读者正在核对旧回答时，坡板/宽度/模式/楼层/起点一旦改变，旧回答立即标注 `role="alert"` 的**失效提示**，并可用同一组输入在答案区内键盘重问；读屏可访问的回答不会把旧路线当作当前结果；
+- 公开件中**馆内通道（`public:false`）与二楼已撤回的楼梯指引整体为零**：构建期剔除、不落盘，验收对 dist 目录、实际响应、界面 DOM 与浏览器无障碍树做词表扫描。
+
 成品是**纯静态站点**（`dist/`），可直接发布到任意静态托管；另附仅用 Python 标准库的 `server.py`（静态托管 + 模拟发布 API + 鉴权交接台账）与 Docker/Compose 一键启动。
 
 > 题目复现附件解包在任务环境 `/task-input/fixture.zip`；本工程已把其中 `materials/`（制图交接资料与四个 SVG 底图、两份批次约定）复制到仓库 `materials/`，交班人可仅凭随包源码重建两个发布批次。
@@ -62,9 +71,9 @@ docker build -t venue-evacuation . && docker run --rm -p 8080:8080 venue-evacuat
 
 | 账号 | 口令 | 说明 |
 | --- | --- | --- |
-| `duty` | `Duty@2026` | 值班员；`server.py`/Docker 模式走 `POST /api/login` 换取模拟令牌，`/api/publish` 与 `/api/handover` 需 `Authorization: Bearer venue-duty-sim-token-2026`；纯静态托管下为同口令的本地演示登录 |
+| `duty` | `Duty@2026` | 值班员；`server.py`/Docker 模式走 `POST /api/login` 换取模拟令牌，`/api/publish`、`/api/handover` 与 `POST /api/ramp`（坡板放好/收起）需 `Authorization: Bearer venue-duty-sim-token-2026`；纯静态托管下为同口令的本地演示登录 |
 
-公众看图页**无需登录**。
+公众看图页**无需登录**。观众端的 `GET /api/ramp`（当前坡板状态）免登录只读，响应 `Cache-Control: no-store`。
 
 ---
 
@@ -84,7 +93,11 @@ data/
     pointer.json                  # 封闭批次指针 seq=2（F1/F3 仍指向 open/ 同一文件，F2 替换为 closed）
     notice.json                   # 封闭通告（标题 + 普通/无阶临时指引原文，来自 release-closed.json）
     floors/2.closed.json          # 二楼修订完整图（detour 普通路线 + 改走东口@568,110 + backup 无阶路线）
+  wayfinding/
+    1.json / 2.json / 3.json      # 202-2 文字问路网络（schema venue-wf/1，仅 public=true 有向通道）
 ```
+
+问路网络每层约 2.1 KiB，紧凑契约为：`r` 获准公开展位元组 `[短编号,名称,入口节点]`（二楼 63 个，未进审批来样的 2-4/2-5 不出现）、`x` 出口节点→名称（仅 5/7/8/9）、`e` 有向边元组 `[通道编号,from,to,米数,净宽cm,无阶0/1,需坡板0/1,公开方向提示]`。二楼审批来样里的馆内交班通道（边 11）与已撤回楼梯（边 12，文字「已撤回的楼梯指引」）均为 `public:false`，构建期整体剔除、其文字不落盘；`needsRamp=1` 的边 1/9/10 仅在前台公布坡板放好时可通行。坡板状态不写进静态文件，运行时以 `GET /api/ramp` 取得（静态托管降级为同域本机会话状态并明确标注来源）。
 
 指针示例（`current.json`）：
 
@@ -155,10 +168,11 @@ npm run verify
 
 > 本机已预装全局 Playwright 与 Chromium（`~/.cache/ms-playwright/chromium-1255`），脚本会优先用项目内 `playwright`，找不到时回退 `/opt/node-22/lib/node_modules/playwright`。在其他机器上可 `npm i -D playwright && npx playwright install chromium`。
 
-另含发布端/API/问路单验收：
+另含发布端/API/坡板/七份问路单验收：
 
 ```bash
-npm run verify:publisher   # 自启 server.py:8090，19 项断言（登录/鉴权边界/签发/公众页联动/观察窗/五份问路单）
+npm run verify:publisher   # 自启 server.py:8090，25 项断言（登录/鉴权边界/签发/坡板 API/七份问路单）
+npm run verify:ask         # 202-2 纯键盘+读屏九阶段验收（见 5.3）
 ```
 
 ### 5.2 本次实际执行结果（2026-12-12，容器内普通本地连接，连续多轮稳定）
@@ -176,9 +190,40 @@ npm run verify:publisher   # 自启 server.py:8090，19 项断言（登录/鉴�
 | dist / 两批次目录 / 运行时数据 / 最终 DOM 敏感内容 | 0 | 词表扫描全部 clean | ✅ |
 | 页面 JS 错误 | 0 | 三场景均无 | ✅ |
 
-**`npm run verify:publisher`：19/19 通过**，含五份标准问路单（`2-1 普通`、`2-8 无阶`、`1-1 普通`、`2-36 无阶`、`3-71 无阶`）按 README 规则拼出的接入侧（y<120 展厅侧 / 120≤y<215 服务台侧 / y≥215 休息区侧）与对应楼层公布步骤全部正确；观察窗 0–6 裁切（窗 1=`70,45,290,140`）正确。
+**`npm run verify:publisher`：25/25 通过**，含坡板 API 边界（匿名 GET 可读、匿名 POST 401、非布尔参数 400、令牌可放好/收起）与附件七份问路单全部命中：80/90 cm 无阶（坡板放好）分别得西侧/东侧无阶出口；坡板收起后 80 cm 改走东侧、100 cm 无合适路线并提示联系前台；一楼普通走东口；三楼 3-71 无阶 95 cm 走东侧；坡板恢复后二楼回到西侧。
 
-### 5.3 手动复现题目三时序
+### 5.3 文字问路键盘/读屏验收（Chromium 1000×740，空白会话，关缓存 + 4 倍 CPU 降速）
+
+```bash
+npm run verify:ask
+```
+
+`verify/run-ask-acceptance.cjs` 全程只用键盘（Tab/方向键/空格/回车/数字键），自动启动测试代理（127.0.0.1:8097，含 `/__ctrl/ramp` 坡板控制与 no-store 的 `/api/ramp`），按附件七份问路单顺序跑完九个阶段，产出 `verify/ask-acceptance-results.json`、`verify/ask-report.md` 与 `verify/shots/ask-*.png`。**本次实测 59/59 断言通过**，关键结果：
+
+| 阶段（附件问路单） | 输入 | 坡板 | 实测回答 | 回答耗时 |
+| --- | --- | --- | --- | --- |
+| 1 二楼 2-1 无阶 80 cm | 同展位 | 放好 | 通道 1→2，**西侧无阶出口**，26 m | 71 ms |
+| 2 同展位无阶 90 cm | 改宽度 | 放好 | 通道 3→6，**东侧无阶出口**，44 m（旧回答先标失效） | 21 ms |
+| 3 撤回坡板后无阶 80 cm | 同展位 | 收起 | 通道 3→6，**东侧无阶出口**，44 m（不报坡板/台阶路线） | 18 ms |
+| 4 无阶 100 cm | 改宽度 | 收起 | **当前找不到合适路线，请联系前台**（无任何出口/步骤） | 22 ms |
+| 5 一楼 1-1 普通 | 换楼 | — | 通道 7，**东口**，19 m | 15 ms |
+| 6 三楼 3-71 无阶 95 cm | 换楼 | — | 通道 5→6，**东侧无阶出口**，22 m | 15 ms |
+| 7 回二楼无阶 80 cm | 恢复坡板 | 放好 | 通道 1→2，**西侧无阶出口**，26 m（网络零重复下载） | 24 ms |
+| 8 焦点在答案区时撤回坡板 | 不离开答案区 | 收起 | 失效 alert 在 **2–3 ms** 出现；Tab+回车重问得东侧路线，焦点回答案区 | 15 ms |
+| 9 连续切换宽度/状态 | 压力核对 | 放好 | 每次变化旧回答立即失效；重问后状态一致 | 15 ms |
+
+字节与时限实测（问路相关数据：三层 `wayfinding/*.json` + `/api/ramp`，重复取得照计）：
+
+| 核对项 | 上限 | 实测 | 结论 |
+| --- | --- | --- | --- |
+| 导航 → 首次二楼回答实收指引数据 | 4.5 KiB（4608 B） | **2238 B**（二楼网络 2130 + 两次坡板状态） | ✅ |
+| 末次回二楼答完累计实收 | 12 KiB（12288 B） | **7352 B**（三层网络各 1 次 + 轮询/提交坡板读取） | ✅ |
+| 资料齐备后提交 → 正确回答/失效提示 | 180 ms | 多轮实测回答均 **≤ 71 ms**（最近一轮 13–62 ms）；坡板变更 → 失效提示 **2–3 ms** | ✅ |
+| 三层问路网络重复下载 | 0 | 每层仅 1 次，同起点改宽/重问全部命中内存缓存 | ✅ |
+| dist / 实际响应 / DOM / CDP 无障碍树中的馆内通道与撤回楼梯 | 0 | 词表扫描全部 clean；F2 公开边仅 1–10、无馆内节点 10 | ✅ |
+| 读屏可访问性 | 按行可读 | 答案区可聚焦（tabIndex=-1）、坡板状态与直播区 `role=status`、失效 `role=alert`、步骤为有序列表；无障碍树含全部步骤与出口 | ✅ |
+
+### 5.4 手动复现题目三时序
 
 1. **时序 A**：`npm run server`（或 `npm run preview`），空白 Chromium 1000×740 打开 `http://127.0.0.1:8080/`，确认默认一楼完整图；在「并排楼层」选「2 层 · 二楼」，确认二楼原批次图（main/backup、东口@568,62）。DevTools Network 中 `current.json + 1.open.json + 2.open.json` 合计 13655 B。
 2. **时序 B**：另开空白会话，先选并排「3 层」看完一楼+三楼，再改并看「2 层」；在发布端（另一标签 `/publisher.html`，`duty/Duty@2026`）点「确认二楼封闭 · 签发封闭批次」（server 模式即写指针），或用 `verify/test-proxy.cjs` 的 `/__ctrl/delay`（匹配 `closed/floors/2.closed.json`，2000 ms）+ `/__ctrl/switch {mode:'closed'}` 模拟通告先到、新图迟到 2 秒；回到公众页点「检查最新指引」：250 ms 内二楼变为临时指引+「图纸正在更新」，旧 main/箭头/旧东口消失；等待期间切换并看一楼/三楼，图面与缓存不变；约 2 秒后二楼自动出 `closed` 新图（detour→改走东口）。
@@ -198,25 +243,29 @@ src/
   styles.css                     两入口共用样式
   types.ts                       数据契约与控制器接口
   app/releaseStore.ts            发布指针/缓存/状态机/时限里程碑（useSyncExternalStore）
+  app/askRouting.ts              202-2 公开有向图筛选与最短路径（米数→出口编号→通道编号序）
+  app/askStore.ts                问路网络缓存 + 坡板状态轮询/降级 + 字节与计时埋点
   app/views.ts                   640×300 坐标、观察窗 0-6、接入侧判定
   app/instrument.ts              事件环与 performance 计时
   components/MapFigure.tsx       SVG 实画（路线/箭头/出口/标记/地点，保留 data-* 验收钩子）
   components/MapPanel.tsx        楼层面板（loading/temporary/map 三相位、观察窗、图例）
   components/TemporaryGuide.tsx  通告临时指引
-  components/Wayfinder.tsx      问路指引 + 五份标准问路单
-scripts/release_lib.py           审定过滤/数据组装/交接台账（构建与 server 共用）
+  components/AskEntry.tsx        202-2 文字问路入口（键盘/读屏、失效提示、答案区焦点管理）
+scripts/release_lib.py           审定过滤/数据组装/问路网络构建/交接台账（构建与 server 共用）
 scripts/build_data.py            生成 public/data + 泄露自检 + 字节核算
 scripts/build-batches.sh         重建 release-open / release-closed
-server.py                        静态服务 + /api/login|state|publish|handover（标准库）
-verify/test-proxy.cjs            时序/延迟/挂起/字节代理
-verify/run-acceptance.cjs       三场景 Chromium 验收与报告
-verify/run-publisher-flow.cjs   发布端/API/问路单验收
-materials/                       随题交接原件（plans.json、release-*.json、4 个 SVG）
+server.py                        静态服务 + /api/login|state|publish|ramp|handover（标准库）
+verify/test-proxy.cjs            时序/延迟/挂起/字节代理 + 虚拟 /api/ramp 与 /__ctrl/ramp
+verify/run-acceptance.cjs        图面三场景 Chromium 验收与报告
+verify/run-ask-acceptance.cjs    202-2 文字问路键盘/读屏九阶段验收与报告
+verify/run-publisher-flow.cjs    发布端/API/坡板/七份问路单验收
+materials/                       随题交接原件（plans.json、release-*.json、4 个 SVG、wayfinding-networks.json）
 Dockerfile / docker-compose.yml / .dockerignore
 ```
 
 ## 7. 运行时与边界说明
 
 - 仅使用题目指定的 React/TypeScript/Vite 栈与 Python 标准库构建脚本；不依赖外部地图/字体/接口，所有媒体与数据均为本地合成样本。
-- 公众页与发布端均为静态构建；`server.py` 的发布 API 是「模拟站点」的一部分，用于让值班员动作在本机/容器内真实改写当前指针并供验收联动；静态托管（如对象存储 + CDN）下，发布动作由 `npm run build-batches` 产出的批次目录/部署流程完成，发布端会明确给出降级指引。
-- 本任务交付的是带业务操作页面的前端/全栈工程，按约束不要求 OpenAPI/Swagger；`server.py` 的四个 JSON 接口已在上方与代码中说明。
+- 公众页与发布端均为静态构建；`server.py` 的发布 API 是「模拟站点」的一部分，用于让值班员动作在本机/容器内真实改写当前指针/坡板状态并供验收联动；静态托管（如对象存储 + CDN）下，发布动作由 `npm run build-batches` 产出的批次目录/部署流程完成，坡板切换降级为同域本机会话状态（界面明确标注「本机会话（静态托管默认）」），发布端会给出降级指引。
+- 问路计算全部在浏览器本地完成：每层网络只下载一次，轮询只取约 77 B 的坡板状态；同一起点连续调整宽度、撤回/恢复坡板均不产生网络重复下载，回答与失效提示在 180 ms 内出现。
+- 本任务交付的是带业务操作页面的前端/全栈工程，按约束不要求 OpenAPI/Swagger；`server.py` 的 JSON 接口已在上方与代码中说明。

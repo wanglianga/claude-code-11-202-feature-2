@@ -152,6 +152,66 @@ def build_map(materials: Path, floor: int, revision: str, entry: dict,
     }
 
 
+def build_wayfinding(materials: Path) -> tuple[dict, dict]:
+    """从通道审批来样 wayfinding-networks.json 构建公众文字问路网络。
+
+    发布边界（题目要求）：
+    - 仅 public=true 的有向通道可进入公开件；馆内通道（public=false）与
+      二楼已撤回的楼梯（public=false 的停用记录）整体剔除，其指引文字不落盘；
+    - 仅 roomsToNode 中获准公开的展位可作为问路起点（与 maps/N.json 公开地点同源，
+      未列入审批来样的地点不出现）；
+    - needsRamp 以 1 标记，通行与否由运行时结合前台公布的坡板状态判定。
+
+    返回 (files, audit)：files 为 {相对路径: 对象}，audit 仅进 reports 台账。
+    """
+    source = json.loads((materials / "wayfinding-networks.json").read_text(encoding="utf-8"))
+    files: dict[str, dict] = {}
+    audit: dict = {"floors": {}, "sourceScenarios": source.get("scenarios", [])}
+
+    for entry in source["floors"]:
+        floor = entry["floor"]
+        rooms = [
+            [key.removeprefix(f"{floor}-"), name, entry["roomsToNode"][key]]
+            for key, name in sorted(entry["roomNames"].items(), key=lambda kv: kv[0])
+            if key in entry["roomsToNode"]
+        ]
+        exits = {str(node): name for node, name in sorted(entry["exits"].items(), key=lambda kv: int(kv[0]))}
+        edges = []
+        rejected = []
+        for edge in entry["edges"]:
+            if not edge.get("public"):
+                # 馆内通道 / 已撤回楼梯：拒绝原因只进构建审计，不进发布目录。
+                rejected.append({
+                    "id": edge["id"], "from": edge["from"], "to": edge["to"],
+                    "reason": "edge-not-public",
+                })
+                continue
+            edges.append([
+                edge["id"], edge["from"], edge["to"],
+                int(edge["meters"]), int(edge["width"]),
+                1 if edge["stepFree"] else 0,
+                1 if edge["needsRamp"] else 0,
+                edge["instruction"],
+            ])
+        plan = {
+            "schema": "venue-wf/1",
+            "f": floor,
+            "r": rooms,
+            "x": exits,
+            "e": edges,
+        }
+        rel = f"wayfinding/{floor}.json"
+        files[rel] = plan
+        audit["floors"][str(floor)] = {
+            "publicRooms": len(rooms),
+            "exits": len(exits),
+            "includedEdges": [e[0] for e in edges],
+            "rampEdges": [e[0] for e in edges if e[6]],
+            "rejectedEdges": rejected,
+        }
+    return files, audit
+
+
 def load_handover(materials: Path) -> dict:
     plans = json.loads((materials / "plans.json").read_text(encoding="utf-8"))
     release_open = json.loads((materials / "release-open.json").read_text(encoding="utf-8"))

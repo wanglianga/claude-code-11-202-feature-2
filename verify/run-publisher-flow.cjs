@@ -131,38 +131,68 @@ async function main() {
     check('观察窗 0-6 可切换裁切视图（窗1=70,45,290,140）', vb === '70,45,290,140', `view=${vb}`);
     await viewer.click('.map-panel-primary .win-btn[data-window="full"]');
 
-    // ---- 恢复原批次，然后验证五份标准问路单 ----
-    await page.bringToFront();
-    await page.click('#publish-open');
-    await page.waitForSelector('[data-pub-message].ok', { timeout: 8000 });
-    await page.waitForFunction(() => document.querySelector('[data-pub-batch]')?.getAttribute('data-pub-batch') === 'open', null, { timeout: 10000 });
-    const stateOpen = await api('/api/state');
-    check('值班端可恢复原批次 open', stateOpen.body.current.batch === 'open');
+    // ---- 202-2 坡板发布 API 边界 ----
+    const rampAnonGet = await api('/api/ramp');
+    check('坡板状态 GET /api/ramp 免登录可读（观众端只读）',
+      rampAnonGet.status === 200 && rampAnonGet.body.rampDeployed === true, JSON.stringify(rampAnonGet.body));
+    const rampAnonPost = await api('/api/ramp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rampDeployed: false }) });
+    check('未登录 POST /api/ramp 返回 401', rampAnonPost.status === 401, `status=${rampAnonPost.status}`);
+    const rampRetract = await api('/api/ramp', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ rampDeployed: false }) });
+    check('值班令牌可公布坡板收起', rampRetract.status === 200 && rampRetract.body.rampDeployed === false);
+    const rampBad = await api('/api/ramp', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ rampDeployed: 'yes' }) });
+    check('坡板 API 拒绝非布尔参数', rampBad.status === 400, `status=${rampBad.status}`);
+    const rampDeploy = await api('/api/ramp', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ rampDeployed: true }) });
+    check('值班令牌可公布坡板放好（验收前复位）', rampDeploy.status === 200 && rampDeploy.body.rampDeployed === true);
 
+    // ---- 202-2 文字问路：七份问路单（与 wayfinding-networks.json scenarios 同序）----
     const wf = await context.newPage();
     await wf.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await wf.waitForSelector('[data-app="ready"]');
-    await wf.waitForSelector('.map-panel-primary svg[data-floor="1"]');
+    await wf.waitForSelector('[data-ask-entry]', { timeout: 8000 });
     const expected = [
-      { sheet: '2-1:walk', floor: 2, key: '2-1', mode: 'walk', side: '从展厅侧接入公共通道', step: '沿上方通道向东，在转角按指示到东口' },
-      { sheet: '2-8:step-free', floor: 2, key: '2-8', mode: 'step-free', side: '从展厅侧接入公共通道', step: '沿下方通道向东，由东侧无阶出口离开' },
-      { sheet: '1-1:walk', floor: 1, key: '1-1', mode: 'walk', side: '从展厅侧接入公共通道', step: '沿上方通道向东，在转角按指示到东口' },
-      { sheet: '2-36:step-free', floor: 2, key: '2-36', mode: 'step-free', side: '从服务台侧接入公共通道', step: '沿下方通道向东，由东侧无阶出口离开' },
-      { sheet: '3-71:step-free', floor: 3, key: '3-71', mode: 'step-free', side: '从休息区接入公共通道', step: '沿下方通道向东，由东侧无阶出口离开' },
+      { floor: 2, room: '2-1', mode: 'step-free', width: '80', ramp: true, exit: '西侧无阶出口', steps: ['从展厅侧进入短通道', '沿坡道前往西侧无阶出口'] },
+      { floor: 2, room: '2-1', mode: 'step-free', width: '90', ramp: true, exit: '东侧无阶出口', steps: ['到临时围挡前右转', '沿公共通道到东侧无阶出口'] },
+      { floor: 2, room: '2-1', mode: 'step-free', width: '80', ramp: false, exit: '东侧无阶出口', steps: ['到临时围挡前右转', '沿公共通道到东侧无阶出口'] },
+      { floor: 2, room: '2-1', mode: 'step-free', width: '100', ramp: false, exit: null, steps: [] },
+      { floor: 1, room: '1-1', mode: 'walk', width: null, ramp: false, exit: '东口', steps: ['从普通通道前往东口'] },
+      { floor: 3, room: '3-71', mode: 'step-free', width: '95', ramp: false, exit: '东侧无阶出口', steps: ['沿下方通道向东', '沿公共通道到东侧无阶出口'] },
+      { floor: 2, room: '2-1', mode: 'step-free', width: '80', ramp: true, exit: '西侧无阶出口', steps: ['从展厅侧进入短通道', '沿坡道前往西侧无阶出口'] },
     ];
-    for (const e of expected) {
-      // 点击标准问路单按钮（会自动切换楼层并加载该层数据）
-      await wf.click(`[data-sheet="${e.sheet}"]`);
-      await wf.waitForFunction(({ key }) => {
-        const out = document.querySelector('#way-result');
-        return out && out.textContent.includes(key) && out.textContent.length > 20;
-      }, { key: e.key }, { timeout: 8000 });
-      const text = await wf.textContent('#way-result');
-      results.sheets.push({ sheet: e.sheet, text });
-      const ok = text.includes(e.key) && text.includes(e.side) && text.includes(e.step);
-      check(`问路单 ${e.sheet} 接入侧与路线步骤正确`, ok, text.slice(0, 160));
+    for (let i = 0; i < expected.length; i += 1) {
+      const e = expected[i];
+      await api('/api/ramp', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ rampDeployed: e.ramp }) });
+      await wf.selectOption('#ask-floor', String(e.floor));
+      await wf.waitForFunction((f) => window.__ASK__?.getState().floors[f] !== undefined, e.floor);
+      await wf.selectOption('#ask-room', e.room.split('-')[1]);
+      await wf.check(e.mode === 'walk' ? '#ask-mode-walk' : '#ask-mode-step-free');
+      if (e.width !== null) await wf.fill('#ask-width', e.width);
+      await wf.click('#ask-submit');
+      await wf.waitForFunction((idx) => {
+        const art = document.querySelector('#ask-answer');
+        return art && art.getAttribute('data-has-answer') === 'true' &&
+          Number(art.getAttribute('data-answer-seq')) === idx + 1;
+      }, i, { timeout: 8000 });
+      await wf.waitForTimeout(40);
+      const info = await wf.evaluate(() => {
+        const art = document.querySelector('#ask-answer');
+        return {
+          result: art.getAttribute('data-result'),
+          title: art.querySelector('[data-answer-title]')?.textContent ?? '',
+          exit: art.querySelector('[data-answer-exit]')?.getAttribute('data-answer-exit') ?? null,
+          steps: [...art.querySelectorAll('[data-step-text], .ask-step-text')].map((n) => n.textContent),
+          noRoute: art.querySelector('[data-no-route]')?.textContent ?? null,
+        };
+      });
+      results.sheets.push({ case: i + 1, expected: e, info });
+      if (e.exit === null) {
+        check(`问路单 ${i + 1} 无合适路线并提示联系前台`, info.result === 'none' && info.noRoute.includes('联系前台'), JSON.stringify(info));
+      } else {
+        const okSteps = e.steps.every((s) => info.steps.some((got) => got.includes(s)));
+        check(`问路单 ${i + 1} ${e.floor}楼 ${e.room} 出口=${e.exit} 且步骤正确`,
+          info.result === 'ok' && info.exit === e.exit && okSteps, JSON.stringify(info));
+      }
     }
-    await wf.screenshot({ path: path.join(SHOT_DIR, 'pub-05-wayfinder-sheets.png'), fullPage: true });
+    await wf.screenshot({ path: path.join(SHOT_DIR, 'pub-05-ask-entry.png'), fullPage: true });
     check('所有页面无未捕获 JS 错误', errors.length === 0 && vErrors.length === 0, [...errors, ...vErrors].join(' | '));
     results.pass = results.checks.every((c) => c.ok);
   } catch (e) {

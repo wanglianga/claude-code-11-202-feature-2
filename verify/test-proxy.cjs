@@ -37,6 +37,8 @@ const state = {
   holds: [], // {id, match, resolve}
   requests: [],
   seq: 0,
+  // 202-2：二楼活动坡板公布状态，初始放好（与问路单初始状态一致）。
+  ramp: { deployed: true, updatedAt: null, events: [] },
 };
 
 function logEntry(e) {
@@ -126,7 +128,26 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/__ctrl/reset' && req.method === 'POST') {
     state.delays = []; state.holds = []; state.requests = []; state.mode = 'open';
+    state.ramp = { deployed: true, updatedAt: null, events: [] };
     return json(res, { ok: true });
+  }
+  if (pathname === '/__ctrl/ramp' && req.method === 'POST') {
+    const body = await readBody(req);
+    if (typeof body.rampDeployed !== 'boolean') return json(res, { error: 'rampDeployed 必须为布尔值' }, 400);
+    const at = new Date().toISOString();
+    state.ramp.deployed = body.rampDeployed;
+    state.ramp.updatedAt = at;
+    state.ramp.events.push({ at, rampDeployed: body.rampDeployed });
+    return json(res, { ok: true, ramp: state.ramp });
+  }
+  // 观众端只读坡板状态（与 server.py 的 GET /api/ramp 同形，no-store；保持精简以省字节）。
+  if (pathname === '/api/ramp' && req.method === 'GET') {
+    entry.status = 200;
+    return json(res, {
+      rampDeployed: state.ramp.deployed,
+      updatedAt: state.ramp.updatedAt,
+      source: 'duty',
+    });
   }
   if (pathname === '/__ctrl/switch' && req.method === 'POST') {
     const body = await readBody(req);

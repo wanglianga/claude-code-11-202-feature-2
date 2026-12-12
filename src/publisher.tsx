@@ -223,6 +223,112 @@ function AuditConsole({ token, serverMode }: { token: string; serverMode: boolea
   );
 }
 
+interface RampResp {
+  ok?: boolean;
+  rampDeployed: boolean;
+  updatedAt?: string | null;
+  source?: string;
+  changed?: boolean;
+  events?: Array<{ at: string; action: string; message?: string; rampDeployed?: boolean }>;
+  error?: string;
+}
+
+const LOCAL_RAMP_KEY = 'venue-ask-ramp-local';
+
+function RampCard({ token, serverMode }: { token: string; serverMode: boolean }) {
+  const [ramp, setRamp] = useState<RampResp | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<boolean | string>(false);
+
+  const load = useMemo(() => async () => {
+    if (!serverMode) return;
+    try {
+      const resp = await api<RampResp>('/api/ramp');
+      setRamp(resp);
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '坡板状态读取失败');
+    }
+  }, [serverMode]);
+
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => void load(), 2000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  async function publish(deployed: boolean) {
+    setBusy(deployed ? 'deploy' : 'retract');
+    setError('');
+    try {
+      if (serverMode) {
+        const resp = await api<RampResp>(
+          '/api/ramp',
+          { method: 'POST', body: JSON.stringify({ rampDeployed: deployed }) },
+          token,
+        );
+        if (resp.ok === false) throw new Error(resp.error ?? '坡板状态公布失败');
+        setRamp(resp);
+      } else {
+        // 纯静态托管：无发布 API，降级为同域本机会话状态，观众问路页会读取同一键。
+        localStorage.setItem(LOCAL_RAMP_KEY, deployed ? '1' : '0');
+        setRamp({ rampDeployed: deployed, updatedAt: new Date().toISOString(), source: 'local' });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '坡板状态公布失败');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="pub-card" data-card="ramp">
+      <h2>⑤ 二楼活动坡板公布（202-2 文字问路）</h2>
+      {!serverMode && (
+        <p className="pub-message info" data-ramp-static-note>
+          纯静态托管没有坡板发布 API：此处切换写入同域本机会话（localStorage），
+          仅本机演示有效；server.py / Docker 模式下走鉴权 POST /api/ramp，对所有观众立即生效。
+        </p>
+      )}
+      <div className="pub-status-row" data-ramp-row>
+        <span>当前公布：
+          <b data-ramp-deployed={String(ramp?.rampDeployed ?? true)}>
+            {ramp === null ? '读取中…' : ramp.rampDeployed ? '坡板已放好' : '坡板已收起'}
+          </b>
+        </span>
+        <span>更新时间：{ramp?.updatedAt ?? '—'}</span>
+        <span>来源：{ramp?.source ?? (serverMode ? 'duty' : 'local')}</span>
+      </div>
+      <div className="pub-actions">
+        <button
+          type="button" className="btn btn-primary" id="ramp-deploy" data-ramp-action="deploy"
+          disabled={busy !== false} onClick={() => void publish(true)}
+        >
+          {busy === 'deploy' ? '公布中…' : '公布坡板放好'}
+        </button>
+        <button
+          type="button" className="btn btn-check" id="ramp-retract" data-ramp-action="retract"
+          disabled={busy !== false} onClick={() => void publish(false)}
+        >
+          {busy === 'retract' ? '公布中…' : '公布坡板收起'}
+        </button>
+      </div>
+      {error && <p className="pub-message err" role="alert" data-ramp-error>{error}</p>}
+      <p className="pub-message info">
+        观众端文字问路在每次提交询问与每 1.5 秒轮询时读取该状态；状态变化后，
+        观众正在核对的旧回答会立即标注为失效，并可用同一组输入重新询问。
+      </p>
+      {ramp?.events && ramp.events.length > 0 && (
+        <ul className="event-list" data-ramp-events>
+          {ramp.events.slice(-6).reverse().map((ev, i) => (
+            <li key={i}><time>{ev.at}</time><span>{ev.message ?? `${ev.action} ${ev.rampDeployed}`}</span></li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function PublisherApp() {
   const [session, setSession] = useState<{ token: string; mode: 'server' | 'static' } | null>(() => {
     const t = sessionStorage.getItem(SESSION_KEY);
@@ -376,6 +482,8 @@ function PublisherApp() {
           <h2>④ 制图交接与审定台账（同一份底图：公开路线 / 公开标记 / 馆内工作信息）</h2>
           <AuditConsole token={session.token} serverMode={session.mode === 'server'} />
         </section>
+
+        <RampCard token={session.token} serverMode={session.mode === 'server'} />
       </div>
     </main>
   );

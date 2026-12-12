@@ -102,6 +102,13 @@ declare global {
       getTimings: () => Record<string, number>;
       controller: ReleaseControllerLike;
     };
+    __ASK__?: {
+      getState: () => import('./app/askStore').AskStoreState;
+      getEvents: () => TimingEvent[];
+      getTimings: () => Record<string, number>;
+      totalReceivedBytes: () => number;
+      controller: unknown;
+    };
   }
 }
 

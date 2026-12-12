@@ -7,6 +7,8 @@
 - POST /api/login                模拟值班登录（测试账号 duty / Duty@2026）
 - GET  /api/state                当前生效指针、发布事件、关键文件字节数
 - POST /api/publish              值班员签发批次 {batch: open|closed}（需登录令牌）
+- GET  /api/ramp                 观众只读：二楼活动坡板公布状态（no-store，免登录）
+- POST /api/ramp                 值班员公布坡板 {rampDeployed: bool}（需登录令牌）
 - GET  /api/handover             完整制图交接与审定台账（需登录令牌；读 materials/，不在 dist）
 
 纯静态托管（如 `vite preview` 或任意静态站点）下没有这些 API，发布端会降级为
@@ -53,6 +55,20 @@ EVENTS: list[dict] = [{
     "message": "静态发布服务器启动，当前指针为构建默认批次",
 }]
 
+# 202-2：二楼活动坡板公布状态。初始为“放好”（与验收问路单初始状态一致），
+# 值班员可在验收环境通过 POST /api/ramp 公布放好/收起；观众端只读。
+RAMP_STATE: dict = {
+    "rampDeployed": True,
+    "updatedAt": datetime.now(TZ).isoformat(timespec="seconds"),
+    "source": "duty",
+}
+RAMP_EVENTS: list[dict] = [{
+    "at": RAMP_STATE["updatedAt"],
+    "action": "ramp-init",
+    "rampDeployed": True,
+    "message": "服务器启动，活动坡板初始状态为放好",
+}]
+
 
 def now_iso() -> str:
     return datetime.now(TZ).isoformat(timespec="seconds")
@@ -95,6 +111,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/state":
             return self.api_state()
+        if path == "/api/ramp":
+            return self.api_ramp_get()
         if path == "/api/handover":
             if not self._authorized():
                 return self._send_json({"error": "unauthorized"}, 401)
@@ -115,6 +133,10 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized():
                 return self._send_json({"error": "unauthorized"}, 401)
             return self.api_publish()
+        if path == "/api/ramp":
+            if not self._authorized():
+                return self._send_json({"error": "unauthorized"}, 401)
+            return self.api_ramp_set()
         return self._send_json({"error": "not found"}, 404)
 
     # ---- API 实现 ---------------------------------------------------------
@@ -153,6 +175,40 @@ class Handler(BaseHTTPRequestHandler):
                            "message": f"值班员签发 {batch} 批次（seq={pointer.get('seq')}）"})
             events = list(EVENTS[-30:])
         self._send_json({"ok": True, "current": pointer, "events": events})
+
+    # ---- 坡板公布（202-2） -------------------------------------------------
+    def api_ramp_get(self) -> None:
+        """观众端只读：当前已公布的坡板状态，no-store，不要求登录。
+
+        观众端只需要状态本身；事件流留在 /api/state（值班端）以控制问路字节预算。
+        """
+        with STATE_LOCK:
+            payload = dict(RAMP_STATE)
+        self._send_json(payload)
+
+    def api_ramp_set(self) -> None:
+        """值班端签发：{rampDeployed: true|false}，立即对观众端下一次询问生效。"""
+        body = self._read_json_body()
+        deployed = body.get("rampDeployed")
+        if not isinstance(deployed, bool):
+            return self._send_json({"error": "rampDeployed 必须为布尔值"}, 400)
+        stamp = now_iso()
+        with STATE_LOCK:
+            changed = RAMP_STATE["rampDeployed"] != deployed
+            RAMP_STATE["rampDeployed"] = deployed
+            RAMP_STATE["updatedAt"] = stamp
+            RAMP_STATE["source"] = "duty"
+            event = {
+                "at": stamp,
+                "action": "ramp-publish",
+                "rampDeployed": deployed,
+                "message": f"值班员公布活动坡板{'放好' if deployed else '收起'}",
+            }
+            RAMP_EVENTS.append(event)
+            EVENTS.append(event)
+            events = list(RAMP_EVENTS[-20:])
+            payload = dict(RAMP_STATE)
+        self._send_json({"ok": True, **payload, "changed": changed, "events": events})
 
     # ---- 静态文件 ---------------------------------------------------------
     def serve_static(self, url_path: str) -> None:

@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from release_lib import build_release_tree, dumps  # noqa: E402
+from release_lib import build_release_tree, build_wayfinding, dumps  # noqa: E402
 
 DATA_DIR = ROOT / "public" / "data"
 REPORTS_DIR = ROOT / "reports"
@@ -27,6 +27,8 @@ REPORTS_DIR = ROOT / "reports"
 FORBIDDEN_TOKENS = [
     "馆内值班", "馆内交接点", "馆内交班门", "馆内测绘参考",
     "staff-passage", "staff-mark", "aa1b69", '"internal"',
+    # 202-2：馆内通道与已撤回楼梯的指引文字只能留在审批来样与审计台账中。
+    "馆内交班通道", "已撤回的楼梯指引",
 ]
 
 
@@ -35,6 +37,11 @@ def main() -> int:
     tree = build_release_tree(materials)
     files = tree["files"]
     pointers = tree["pointers"]
+
+    # 202-2：公众文字问路网络（仅审定公开通道；剔除馆内通道与已撤回楼梯）。
+    wf_files, wf_audit = build_wayfinding(materials)
+    files.update(wf_files)
+    tree["audit"]["wayfinding"] = wf_audit
 
     # 清理旧生成文件，避免残留。
     if DATA_DIR.exists():
@@ -85,6 +92,11 @@ def main() -> int:
           f"(上限 18 KiB = {18 * 1024} B)")
     print(f"[build_data] 二楼紧急新增 notice+2.closed = {emergency} B "
           f"(上限 12 KiB = {12 * 1024} B)")
+    wf_total = sum(size for rel, size in sizes.items() if rel.startswith("wayfinding/"))
+    print(f"[build_data] 文字问路网络三层合计 {wf_total} B "
+          f"(本任务首答指引预算 4.5 KiB = {4.5 * 1024:.0f} B)")
+    for rel in sorted(k for k in sizes if k.startswith("wayfinding/")):
+        print(f"  {sizes[rel]:6d} B  data/{rel}")
     print(f"[build_data] 审计台账: {audit_path.relative_to(ROOT)}")
     return 0
 

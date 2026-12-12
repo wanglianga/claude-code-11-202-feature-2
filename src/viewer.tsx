@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { controller, useVenueState } from './app/releaseStore';
 import { MapPanel } from './components/MapPanel';
-import { Wayfinder } from './components/Wayfinder';
+import { AskEntry } from './components/AskEntry';
 import { FLOOR_LABELS } from './app/views';
 import './styles.css';
 
@@ -122,7 +122,7 @@ function ViewerApp() {
         )}
       </section>
 
-      <Wayfinder />
+      <AskEntry />
 
       <footer className="viewer-footer">
         <p>

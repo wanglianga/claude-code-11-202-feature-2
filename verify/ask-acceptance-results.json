@@ -1,0 +1,549 @@
+{
+  "startedAt": "2026-12-12T08:51:39.733Z",
+  "viewport": {
+    "width": 1000,
+    "height": 740
+  },
+  "cpuThrottle": 4,
+  "budgets": {
+    "firstAnswerBytes": 4608,
+    "totalBytes": 12288,
+    "answerMs": 180
+  },
+  "checks": [
+    {
+      "name": "默认即二楼 2-1、无阶模式、宽度 80、坡板放好",
+      "ok": true,
+      "detail": "{\"floor\":\"2\",\"room\":\"1\",\"roomCount\":63,\"mode\":\"step-free\",\"width\":\"80\",\"ramp\":true,\"rampSource\":\"server\"}"
+    },
+    {
+      "name": "二楼起点只列审批来样获准公开的 63 个展位（无 2-5、无馆内地点）",
+      "ok": true,
+      "detail": "roomCount=63"
+    },
+    {
+      "name": "起点选项剔除未获批准的 2-4/2-5（审批来样 roomsToNode 无此两项）",
+      "ok": true,
+      "detail": "[\"1\",\"2\",\"3\",\"6\",\"7\",\"8\",\"9\",\"10\"]"
+    },
+    {
+      "name": "阶段1 出口=西侧无阶出口，2 步，通道 1→2，26 米",
+      "ok": true,
+      "detail": "{\"seq\":1,\"result\":\"ok\",\"stale\":\"false\",\"title\":\"问路结果（二楼 · 2-1 展厅 01）\",\"exit\":\"西侧无阶出口\",\"meters\":\"出口：西侧无阶出口（全程 26 米）\",\"steps\":[\"从展厅侧进入短通道\",\"沿坡道前往西侧无阶出口\"],\"edgeIds\":[1,2],\"noRoute\":null,\"signature\":\"本回答基于：无阶模式（全程无台阶） · 净宽要求 80 厘米· 坡板已放好· 08:51:40\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段1 提交后键盘焦点落在答案区",
+      "ok": true,
+      "detail": "active=ask-answer"
+    },
+    {
+      "name": "阶段1 资料齐备后 62ms 出回答（≤180ms）",
+      "ok": true,
+      "detail": "{\"t\":684.2,\"type\":\"ask-answer-rendered\",\"seq\":1,\"elapsedMs\":62}"
+    },
+    {
+      "name": "阶段1 端到端墙钟 91ms（含本地代理往返）",
+      "ok": true,
+      "detail": "91ms"
+    },
+    {
+      "name": "导航→首次二楼回答实收问路指引数据 2238B ≤ 4608B (4.5 KiB)",
+      "ok": true,
+      "detail": "2238B"
+    },
+    {
+      "name": "宽度改为 90 后未提交即标注旧回答失效",
+      "ok": true,
+      "detail": "此回答已失效：您的选择或现场通行状态已经改变，以下是改变前的旧指引，不能作为当前路线。 请用同一组输入选择下方按钮重新询问。"
+    },
+    {
+      "name": "失效状态下旧步骤仍在但被明确标识为旧指引（读屏不会当作当前结果）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段2 出口=东侧无阶出口，通道 3→6，44 米",
+      "ok": true,
+      "detail": "{\"seq\":2,\"result\":\"ok\",\"stale\":\"false\",\"title\":\"问路结果（二楼 · 2-1 展厅 01）\",\"exit\":\"东侧无阶出口\",\"meters\":\"出口：东侧无阶出口（全程 44 米）\",\"steps\":[\"到临时围挡前右转\",\"沿公共通道到东侧无阶出口\"],\"edgeIds\":[3,6],\"noRoute\":null,\"signature\":\"本回答基于：无阶模式（全程无台阶） · 净宽要求 90 厘米· 坡板已放好· 08:51:41\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段2 新回答 data-stale=false",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段2 提交→回答 29ms ≤ 180ms",
+      "ok": true,
+      "detail": "{\"t\":944.1,\"type\":\"ask-answer-rendered\",\"seq\":2,\"elapsedMs\":29}"
+    },
+    {
+      "name": "阶段2 同起点调宽未重复下载问路网络（仅坡板状态轻量读取）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段3 提交时已收到坡板收起状态",
+      "ok": true,
+      "detail": "{\"t\":1200.8,\"type\":\"ramp-received\",\"deployed\":false,\"seq\":4,\"source\":\"server\"}"
+    },
+    {
+      "name": "阶段3 坡板状态条对读屏显示“已收起”",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段3 不允许报台阶/坡板路线：改走东侧无阶出口 44 米，通道 3→6",
+      "ok": true,
+      "detail": "{\"seq\":3,\"result\":\"ok\",\"stale\":\"false\",\"title\":\"问路结果（二楼 · 2-1 展厅 01）\",\"exit\":\"东侧无阶出口\",\"meters\":\"出口：东侧无阶出口（全程 44 米）\",\"steps\":[\"到临时围挡前右转\",\"沿公共通道到东侧无阶出口\"],\"edgeIds\":[3,6],\"noRoute\":null,\"signature\":\"本回答基于：无阶模式（全程无台阶） · 净宽要求 80 厘米· 坡板已收起· 08:51:41\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段3 提交→回答 18ms ≤ 180ms",
+      "ok": true,
+      "detail": "{\"t\":1211,\"type\":\"ask-answer-rendered\",\"seq\":3,\"elapsedMs\":18}"
+    },
+    {
+      "name": "阶段4 回答无合适路线并提示联系前台",
+      "ok": true,
+      "detail": "{\"seq\":4,\"result\":\"none\",\"stale\":\"false\",\"title\":\"当前找不到合适路线\",\"exit\":null,\"meters\":\"\",\"steps\":[],\"edgeIds\":[],\"noRoute\":\"当前找不到满足条件的路线，请联系前台工作人员协助。\",\"signature\":\"本回答基于：无阶模式（全程无台阶） · 净宽要求 100 厘米· 坡板已收起· 08:51:41\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段4 无路线回答不含任何台阶路线或出口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段4 aria-live 区域读出“找不到合适路线/联系前台”",
+      "ok": true,
+      "detail": "当前找不到合适路线，请联系前台。"
+    },
+    {
+      "name": "阶段4 提交→无路线回答 18ms ≤ 180ms",
+      "ok": true,
+      "detail": "{\"t\":1488.8,\"type\":\"ask-answer-rendered\",\"seq\":4,\"elapsedMs\":18}"
+    },
+    {
+      "name": "阶段5 普通模式下宽度输入框禁用（不参与计算）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段5 一楼普通=东口，通道 7，19 米（可含台阶通道但不触碰坡板）",
+      "ok": true,
+      "detail": "{\"seq\":5,\"result\":\"ok\",\"stale\":\"false\",\"title\":\"问路结果（一楼 · 1-1 展厅 01）\",\"exit\":\"东口\",\"meters\":\"出口：东口（全程 19 米）\",\"steps\":[\"从普通通道前往东口\"],\"edgeIds\":[7],\"noRoute\":null,\"signature\":\"本回答基于：普通模式（按当前开放通道）· 坡板已收起· 08:51:41\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段5 换楼后资料到齐→回答 15ms ≤ 180ms",
+      "ok": true,
+      "detail": "{\"t\":1784.9,\"type\":\"ask-answer-rendered\",\"seq\":5,\"elapsedMs\":15}"
+    },
+    {
+      "name": "阶段5 仅新取一楼问路网络一份",
+      "ok": true,
+      "detail": "[2146]"
+    },
+    {
+      "name": "阶段6 三楼 3-71 无阶=东侧无阶出口，通道 5→6，22 米",
+      "ok": true,
+      "detail": "{\"seq\":6,\"result\":\"ok\",\"stale\":\"false\",\"title\":\"问路结果（三楼 · 3-71 临时展位 11）\",\"exit\":\"东侧无阶出口\",\"meters\":\"出口：东侧无阶出口（全程 22 米）\",\"steps\":[\"沿下方通道向东\",\"沿公共通道到东侧无阶出口\"],\"edgeIds\":[5,6],\"noRoute\":null,\"signature\":\"本回答基于：无阶模式（全程无台阶） · 净宽要求 95 厘米· 坡板已收起· 08:51:42\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段6 换楼后资料到齐→回答 13ms ≤ 180ms",
+      "ok": true,
+      "detail": "{\"t\":2908.8,\"type\":\"ask-answer-rendered\",\"seq\":6,\"elapsedMs\":13}"
+    },
+    {
+      "name": "阶段7 回二楼未重复下载问路网络（内存缓存命中）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段7 提交时已收到坡板放好状态",
+      "ok": true,
+      "detail": "{\"t\":3454,\"type\":\"ramp-received\",\"deployed\":true,\"seq\":10,\"source\":\"server\"}"
+    },
+    {
+      "name": "阶段7 坡板恢复后指引回到西侧无阶出口 26 米，通道 1→2",
+      "ok": true,
+      "detail": "{\"seq\":7,\"result\":\"ok\",\"stale\":\"false\",\"title\":\"问路结果（二楼 · 2-1 展厅 01）\",\"exit\":\"西侧无阶出口\",\"meters\":\"出口：西侧无阶出口（全程 26 米）\",\"steps\":[\"从展厅侧进入短通道\",\"沿坡道前往西侧无阶出口\"],\"edgeIds\":[1,2],\"noRoute\":null,\"signature\":\"本回答基于：无阶模式（全程无台阶） · 净宽要求 80 厘米· 坡板已放好· 08:51:43\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段7 恢复后回查回答 20ms ≤ 180ms",
+      "ok": true,
+      "detail": "{\"t\":3467.5,\"type\":\"ask-answer-rendered\",\"seq\":7,\"elapsedMs\":20}"
+    },
+    {
+      "name": "阶段8 撤回前键盘焦点位于答案区",
+      "ok": true,
+      "detail": "ask-answer"
+    },
+    {
+      "name": "阶段8 收到坡板收起→失效提示 2ms ≤ 180ms",
+      "ok": true,
+      "detail": "gap=2"
+    },
+    {
+      "name": "阶段8 失效提示 role=alert 且可读、旧指引被标注为“改变前的旧指引”",
+      "ok": true,
+      "detail": "alert | 此回答已失效：您的选择或现场通行状态已经改变，以下是改变前的旧指引，不能作为当前路线。 请用同一组输入选择下方按钮重新询问。"
+    },
+    {
+      "name": "阶段8 失效提示出现后焦点未离开答案区",
+      "ok": true,
+      "detail": "ask-answer"
+    },
+    {
+      "name": "阶段8 aria-live 读出坡板收起与失效",
+      "ok": true,
+      "detail": "前台已公布活动坡板收起，此前的问路指引已失效，请重新询问。"
+    },
+    {
+      "name": "阶段8 Tab 后焦点落在答案区内的重问按钮",
+      "ok": true,
+      "detail": "ask-reask"
+    },
+    {
+      "name": "阶段8 键盘重问得到当前状态下的正确路线（东侧无阶出口，3→6），且不再标失效",
+      "ok": true,
+      "detail": "{\"seq\":8,\"result\":\"ok\",\"stale\":\"false\",\"title\":\"问路结果（二楼 · 2-1 展厅 01）\",\"exit\":\"东侧无阶出口\",\"meters\":\"出口：东侧无阶出口（全程 44 米）\",\"steps\":[\"到临时围挡前右转\",\"沿公共通道到东侧无阶出口\"],\"edgeIds\":[3,6],\"noRoute\":null,\"signature\":\"本回答基于：无阶模式（全程无台阶） · 净宽要求 80 厘米· 坡板已收起· 08:51:45\",\"staleText\":null,\"activeId\":\"ask-answer\"}"
+    },
+    {
+      "name": "阶段8 重问回答 25ms ≤ 180ms",
+      "ok": true,
+      "detail": "{\"t\":4956.9,\"type\":\"ask-answer-rendered\",\"seq\":8,\"elapsedMs\":25}"
+    },
+    {
+      "name": "阶段8 重问后焦点回到答案区",
+      "ok": true,
+      "detail": "ask-answer"
+    },
+    {
+      "name": "连续切换：宽度 90 时旧回答标注失效",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "连续切换：宽度 100 时旧回答标注失效",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "连续切换：宽度 70 时旧回答标注失效",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "连续切换：宽度 110 时旧回答标注失效",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "压力切换后重新询问恢复西侧路线，回答状态一致",
+      "ok": true,
+      "detail": "{\"exit\":\"西侧无阶出口\",\"stale\":\"false\"}"
+    },
+    {
+      "name": "问路网络响应零泄露（馆内通道/撤回楼梯/馆内标记）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "界面 DOM 零泄露",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "读屏可访问树零泄露",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "读屏可访问树按行包含全部步骤与出口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ARIA 角色齐全（答案区可聚焦、双 status、步骤有序列表；新鲜回答无残留 alert）",
+      "ok": true,
+      "detail": "{\"answer\":-1,\"rampStatus\":\"status\",\"live\":\"status\",\"staleAlert\":null,\"listRole\":\"OL\"}"
+    },
+    {
+      "name": "发布目录 dist 零泄露",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "公开数据不含馆内通道 11 与已撤回楼梯 12",
+      "ok": true,
+      "detail": "[1,2,3,4,5,6,7,8,9,10]"
+    },
+    {
+      "name": "公开数据不含馆内节点 10",
+      "ok": true,
+      "detail": "[1,4,5,6,2,3,7,8,9]"
+    },
+    {
+      "name": "公开出口仅审批的 5/7/8/9",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "问路指引数据首答 2238B ≤ 4.5 KiB(4608B)",
+      "ok": true,
+      "detail": "2238B"
+    },
+    {
+      "name": "末次回二楼答完累计 7352B ≤ 12 KiB(12288B)",
+      "ok": true,
+      "detail": "7352B"
+    },
+    {
+      "name": "三层问路网络各只取得 1 次（重复询问零重复下载）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全程无未捕获 JS 错误",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "phases": [
+    {
+      "id": 1,
+      "title": "二楼 2-1 无阶 80cm 坡板放好",
+      "at": "2026-12-12T08:51:40.677Z",
+      "bytesBefore": 2184,
+      "bytesAfter": 2238,
+      "received": 54,
+      "answerMs": 62,
+      "rampDeployed": true,
+      "answer": "西侧无阶出口",
+      "wallMs": 91
+    },
+    {
+      "id": 2,
+      "title": "二楼 2-1 无阶 90cm 坡板放好",
+      "at": "2026-12-12T08:51:40.916Z",
+      "bytesBefore": 2238,
+      "bytesAfter": 2292,
+      "received": 54,
+      "answerMs": 29,
+      "rampDeployed": true,
+      "answer": "东侧无阶出口"
+    },
+    {
+      "id": 3,
+      "title": "撤回坡板后 二楼 2-1 无阶 80cm",
+      "at": "2026-12-12T08:51:41.185Z",
+      "bytesBefore": 2292,
+      "bytesAfter": 2369,
+      "received": 77,
+      "answerMs": 18,
+      "rampDeployed": false,
+      "answer": "东侧无阶出口"
+    },
+    {
+      "id": 4,
+      "title": "坡板收起 二楼 2-1 无阶 100cm 无路线",
+      "at": "2026-12-12T08:51:41.473Z",
+      "bytesBefore": 2369,
+      "bytesAfter": 2446,
+      "received": 77,
+      "answerMs": 18,
+      "rampDeployed": false,
+      "answer": "none"
+    },
+    {
+      "id": 5,
+      "title": "一楼 1-1 普通模式",
+      "at": "2026-12-12T08:51:41.727Z",
+      "bytesBefore": 2446,
+      "bytesAfter": 4669,
+      "received": 2223,
+      "answerMs": 15,
+      "rampDeployed": false,
+      "answer": "东口",
+      "floorBytes": 2146
+    },
+    {
+      "id": 6,
+      "title": "三楼 3-71 无阶 95cm",
+      "at": "2026-12-12T08:51:42.033Z",
+      "bytesBefore": 4746,
+      "bytesAfter": 6969,
+      "received": 2223,
+      "answerMs": 13,
+      "rampDeployed": false,
+      "answer": "东侧无阶出口"
+    },
+    {
+      "id": 7,
+      "title": "回二楼 坡板恢复 2-1 无阶 80cm",
+      "at": "2026-12-12T08:51:43.177Z",
+      "bytesBefore": 6969,
+      "bytesAfter": 7122,
+      "received": 153,
+      "answerMs": 20,
+      "rampDeployed": true,
+      "answer": "西侧无阶出口"
+    },
+    {
+      "id": 8,
+      "title": "答案区内失效提示与键盘重问",
+      "at": "2026-12-12T08:51:43.735Z",
+      "bytesBefore": 7122,
+      "bytesAfter": 7276,
+      "received": 154,
+      "answerMs": 25,
+      "rampDeployed": false,
+      "answer": "东侧无阶出口",
+      "staleGapMs": 2
+    },
+    {
+      "id": 9,
+      "title": "连续切换压力核对",
+      "at": "2026-12-12T08:51:45.231Z",
+      "bytesBefore": 7276,
+      "bytesAfter": 7352,
+      "received": 76,
+      "answerMs": 20,
+      "rampDeployed": true,
+      "answer": "西侧无阶出口"
+    }
+  ],
+  "byteLedger": [
+    {
+      "phase": 1,
+      "title": "二楼 2-1 无阶 80cm 坡板放好",
+      "receivedBytes": 54
+    },
+    {
+      "phase": 2,
+      "title": "二楼 2-1 无阶 90cm 坡板放好",
+      "receivedBytes": 54
+    },
+    {
+      "phase": 3,
+      "title": "撤回坡板后 二楼 2-1 无阶 80cm",
+      "receivedBytes": 77
+    },
+    {
+      "phase": 4,
+      "title": "坡板收起 二楼 2-1 无阶 100cm 无路线",
+      "receivedBytes": 77
+    },
+    {
+      "phase": 5,
+      "title": "一楼 1-1 普通模式",
+      "receivedBytes": 2223
+    },
+    {
+      "phase": 6,
+      "title": "三楼 3-71 无阶 95cm",
+      "receivedBytes": 2223
+    },
+    {
+      "phase": 7,
+      "title": "回二楼 坡板恢复 2-1 无阶 80cm",
+      "receivedBytes": 153
+    },
+    {
+      "phase": 8,
+      "title": "答案区内失效提示与键盘重问",
+      "receivedBytes": 154
+    },
+    {
+      "phase": 9,
+      "title": "连续切换压力核对",
+      "receivedBytes": 76
+    }
+  ],
+  "firstAnswerBytes": 2238,
+  "navToFirstAnswerWallMs": 696,
+  "totalBytes": 7352,
+  "byteResources": [
+    {
+      "path": "/api/ramp",
+      "bytes": 54,
+      "status": 200
+    },
+    {
+      "path": "/data/wayfinding/2.json",
+      "bytes": 2130,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 54,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 54,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/data/wayfinding/1.json",
+      "bytes": 2146,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/data/wayfinding/3.json",
+      "bytes": 2146,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 76,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 77,
+      "status": 200
+    },
+    {
+      "path": "/api/ramp",
+      "bytes": 76,
+      "status": 200
+    }
+  ],
+  "pass": true,
+  "finishedAt": "2026-12-12T08:51:45.919Z",
+  "allPassed": true
+}
